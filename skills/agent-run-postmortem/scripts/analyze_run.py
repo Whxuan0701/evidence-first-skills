@@ -1,6 +1,20 @@
 """Deterministic, evidence-bounded analysis of normalized agent-run events."""
 
+from __future__ import annotations
+
+import argparse
+import json
+import os
 import re
+import sys
+import tempfile
+from pathlib import Path
+
+try:
+    from normalize_trace import normalize_trace
+except ModuleNotFoundError:  # Support import-by-path in the standalone test suite.
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from normalize_trace import normalize_trace
 
 _TOOL_EVENT_TYPES = {"tool_call", "tool_output", "tool_result", "tool"}
 _COMPLETION_EVENT_TYPES = {"completion", "completed", "done", "final_response"}
@@ -157,3 +171,186 @@ def analyze_events(trace: dict[str, object]) -> dict[str, object]:
         "unknowns": list(trace.get("warnings", [])) if isinstance(trace, dict) and isinstance(trace.get("warnings", []), list) else [],
         "regression_cases": [],
     }
+
+
+def _yaml_scalar(value: object) -> str:
+    if isinstance(value, str):
+        return json.dumps(value, ensure_ascii=False)
+    if value is True:
+        return "true"
+    if value is False:
+        return "false"
+    if value is None:
+        return "null"
+    return str(value)
+
+
+def _regression_yaml(cases: object) -> str:
+    if not isinstance(cases, list) or not cases:
+        return "[]\n"
+    lines = []
+    for case in cases:
+        if not isinstance(case, dict):
+            continue
+        lines.append("-")
+        for key in sorted(case):
+            value = case[key]
+            if isinstance(value, list):
+                lines.append("  %s:" % key)
+                for item in value:
+                    lines.append("    - %s" % _yaml_scalar(item))
+            else:
+                lines.append("  %s: %s" % (key, _yaml_scalar(value)))
+    return "\n".join(lines) + "\n" if lines else "[]\n"
+
+
+def _postmortem(trace: dict[str, object], analysis: dict[str, object]) -> str:
+    source = trace.get("source", {}) if isinstance(trace, dict) else {}
+    source_path = source.get("path", "") if isinstance(source, dict) else ""
+    source_sha = source.get("sha256", "") if isinstance(source, dict) else ""
+    format_name = source.get("format", "unknown") if isinstance(source, dict) else "unknown"
+    summary = analysis.get("summary", {})
+    mode = summary.get("completion_mode", "unknown") if isinstance(summary, dict) else "unknown"
+    status = summary.get("completion_status", "unknown") if isinstance(summary, dict) else "unknown"
+    events = trace.get("events", []) if isinstance(trace, dict) else []
+    warnings = trace.get("warnings", []) if isinstance(trace, dict) else []
+    signals = analysis.get("signals", []) if isinstance(analysis, dict) else []
+    unknowns = analysis.get("unknowns", []) if isinstance(analysis, dict) else []
+
+    lines = [
+        "# Agent Run Postmortem",
+        "",
+        "## Scope",
+        "",
+        "- Input format: `%s`" % format_name,
+        "- Source path (redacted): `%s`" % source_path,
+        "- This report analyzes a completed or partially captured run; it is not live monitoring.",
+        "",
+        "## Outcome",
+        "",
+        "- Completion mode: `%s`" % mode,
+        "- Completion status: `%s`" % status,
+        "",
+        "## Evidence Timeline",
+        "",
+    ]
+    if isinstance(events, list) and events:
+        for event in events:
+            if not isinstance(event, dict):
+                continue
+            event_id = _event_id(event)
+            source_line = event.get("source_line", "unknown")
+            event_type = _text(event, "event_type") or "unknown"
+            result = _text(event, "result_summary")
+            detail = (": " + result) if result else ""
+            lines.append("- `%s` (source line %s) `%s`%s" % (event_id, source_line, event_type, detail))
+    else:
+        lines.append("- No usable events were available.")
+    lines.extend(["", "## Observed Signals", ""])
+    if isinstance(signals, list) and signals:
+        for signal in signals:
+            if not isinstance(signal, dict):
+                continue
+            evidence = ", ".join("`%s`" % item for item in signal.get("evidence_event_ids", []) if isinstance(item, str))
+            lines.append("- `%s` [%s, %s] %s (evidence: %s)" % (
+                signal.get("category", "unknown"), signal.get("classification", "unknown"),
+                signal.get("severity", "unknown"), signal.get("summary", ""), evidence or "none"))
+    else:
+        lines.append("- None detected by deterministic rules.")
+    lines.extend([
+        "",
+        "## Interpretations To Review",
+        "",
+        "Deterministic signals are contributing evidence for human review, not proven single root causes.",
+        "Do not infer causality beyond the cited event identifiers and source lines.",
+        "",
+        "## Unknowns",
+        "",
+    ])
+    if isinstance(unknowns, list) and unknowns:
+        for unknown in unknowns:
+            lines.append("- %s" % unknown)
+    else:
+        lines.append("- None recorded by the parser or analyzer.")
+    lines.extend([
+        "",
+        "## Corrective Actions",
+        "",
+        "- Review each observed or inferred signal against the source anchors.",
+        "- Add a regression case only after confirming the failure mechanism and expected verification.",
+        "",
+        "## Source Integrity",
+        "",
+        "- SHA-256: `%s`" % source_sha,
+        "- Parser warnings: %s" % (json.dumps(warnings, ensure_ascii=False, sort_keys=True) if warnings else "none"),
+        "- Only the redacted source path is retained; raw trace content is not copied into this report.",
+        "",
+    ])
+    return "\n".join(lines)
+
+
+def _write_atomic(path: Path, content: str) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(
+                mode="w", encoding="utf-8", dir=str(path.parent),
+                prefix=".%s." % path.name, delete=False) as handle:
+            temporary = Path(handle.name)
+            handle.write(content)
+            handle.flush()
+            os.fsync(handle.fileno())
+        os.replace(str(temporary), str(path))
+    finally:
+        if temporary is not None and temporary.exists():
+            temporary.unlink()
+
+
+def write_artifacts(trace: dict[str, object], analysis: dict[str, object], output_dir: Path, force: bool = False) -> None:
+    output_dir = Path(output_dir)
+    targets = {
+        "postmortem.md": _postmortem(trace, analysis),
+        "timeline.json": json.dumps(trace, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+        "regression-cases.yaml": _regression_yaml(analysis.get("regression_cases", [])),
+        "redaction-report.json": json.dumps({
+            "schema_version": trace.get("schema_version"),
+            "source": trace.get("source"),
+            "redaction_counts": trace.get("redaction_counts", {}),
+            "warnings": trace.get("warnings", []),
+        }, ensure_ascii=False, indent=2, sort_keys=True) + "\n",
+    }
+    output_dir.mkdir(parents=True, exist_ok=True)
+    paths = [output_dir / name for name in targets]
+    existing = [path for path in paths if path.exists()]
+    if existing and not force:
+        raise FileExistsError("output files already exist; pass --force to replace them")
+    for path, content in targets.items():
+        _write_atomic(output_dir / path, content)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("input", type=Path, help="local Codex, generic JSONL, or Markdown trace")
+    parser.add_argument("--output-dir", required=True, type=Path, help="directory for generated artifacts")
+    parser.add_argument("--force", action="store_true", help="replace existing artifact files")
+    args = parser.parse_args(argv)
+    try:
+        if not args.input.is_file():
+            raise ValueError("input trace does not exist or is not a file")
+        if args.output_dir.exists() and not args.output_dir.is_dir():
+            raise ValueError("output directory is not a directory")
+        trace = normalize_trace(args.input)
+        analysis = analyze_events(trace)
+        write_artifacts(trace, analysis, args.output_dir, args.force)
+    except FileExistsError as error:
+        print("ERROR: %s" % error, file=sys.stderr)
+        return 3
+    except (OSError, ValueError, TypeError) as error:
+        print("ERROR: %s" % error, file=sys.stderr)
+        return 2
+    print("Wrote postmortem artifacts to %s" % args.output_dir)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
