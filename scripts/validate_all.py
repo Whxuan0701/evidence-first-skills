@@ -45,8 +45,13 @@ def _frontmatter(skill_file: Path) -> tuple[dict[str, str], list[str]]:
 def validate_skill(skill_dir: Path) -> list[str]:
     errors: list[str] = []
     for relative in REQUIRED_PATHS:
-        if not (skill_dir / relative).exists():
+        path = skill_dir / relative
+        if not path.exists():
             errors.append(f"missing {relative}")
+        elif relative == "tests" and not path.is_dir():
+            errors.append(f"{relative} is not a directory")
+        elif relative != "tests" and not path.is_file():
+            errors.append(f"{relative} is not a file")
     skill_file = skill_dir / "SKILL.md"
     if not skill_file.is_file():
         return errors

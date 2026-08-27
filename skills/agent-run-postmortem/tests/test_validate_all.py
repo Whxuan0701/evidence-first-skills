@@ -25,6 +25,29 @@ class ValidateAllTests(unittest.TestCase):
             errors = validate_all.validate_skill(skill)
             self.assertIn("missing agents/openai.yaml", errors)
 
+    def test_required_files_are_files_and_tests_is_a_directory(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = Path(tmp) / "shape-check"
+            skill.mkdir()
+            (skill / "SKILL.md").write_text(
+                "---\nname: shape-check\ndescription: Check package shape.\n---\n",
+                encoding="utf-8",
+            )
+            for relative in validate_all.REQUIRED_PATHS[1:-1]:
+                path = skill / relative
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("", encoding="utf-8")
+            (skill / "tests").mkdir()
+
+            (skill / "agents" / "openai.yaml").unlink()
+            (skill / "agents" / "openai.yaml").mkdir()
+            (skill / "tests").rmdir()
+            (skill / "tests").write_text("", encoding="utf-8")
+
+            errors = validate_all.validate_skill(skill)
+            self.assertIn("agents/openai.yaml is not a file", errors)
+            self.assertIn("tests is not a directory", errors)
+
 
 if __name__ == "__main__":
     unittest.main()
