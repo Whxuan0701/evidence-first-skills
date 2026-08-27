@@ -20,7 +20,10 @@ UNFINISHED_MARKERS = ("TODO", "FIXME", "PLACEHOLDER", "IMPLEMENT ME")
 
 
 def _frontmatter(skill_file: Path) -> tuple[dict[str, str], list[str]]:
-    lines = skill_file.read_text(encoding="utf-8").splitlines()
+    try:
+        lines = skill_file.read_text(encoding="utf-8").splitlines()
+    except UnicodeDecodeError:
+        return {}, ["SKILL.md is not valid UTF-8"]
     if not lines or lines[0].strip() != "---":
         return {}, ["SKILL.md missing frontmatter"]
     try:
@@ -63,7 +66,7 @@ def validate_skill(skill_dir: Path) -> list[str]:
             errors.append(f"missing frontmatter {key}")
     if metadata.get("name") and metadata["name"] != skill_dir.name:
         errors.append("frontmatter name does not match directory name")
-    body = skill_file.read_text(encoding="utf-8")
+    body = skill_file.read_text(encoding="utf-8", errors="replace")
     for marker in UNFINISHED_MARKERS:
         if marker in body:
             errors.append(f"unfinished scaffold marker: {marker}")

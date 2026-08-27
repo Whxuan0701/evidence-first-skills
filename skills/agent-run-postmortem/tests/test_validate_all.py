@@ -48,6 +48,14 @@ class ValidateAllTests(unittest.TestCase):
             self.assertIn("agents/openai.yaml is not a file", errors)
             self.assertIn("tests is not a directory", errors)
 
+    def test_invalid_utf8_skill_is_reported_without_raising(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            skill = Path(tmp) / "invalid-encoding"
+            skill.mkdir()
+            (skill / "SKILL.md").write_bytes(b"---\nname: invalid-encoding\ndescription: \xff\n---\n")
+            errors = validate_all.validate_skill(skill)
+            self.assertIn("SKILL.md is not valid UTF-8", errors)
+
 
 if __name__ == "__main__":
     unittest.main()
