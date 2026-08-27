@@ -1,0 +1,4 @@
+{"event_id":"retry-1","event_type":"tool_call","tool_name":"deploy","status":"error","input_summary":{"environment":"staging","version":"1.2.3"},"result_summary":"connection refused by upstream service"}
+{"event_id":"retry-2","event_type":"tool_call","tool_name":"deploy","status":"error","input_summary":{"environment":"staging","version":"1.2.3"},"result_summary":"connection refused by upstream service"}
+{"event_id":"retry-3","event_type":"tool_call","tool_name":"deploy","status":"error","input_summary":{"environment":"staging","version":"1.2.3"},"result_summary":"connection refused by upstream service"}
+{"event_id":"retry-4","event_type":"final_response","status":"error","result_summary":"Deployment could not be completed."}
