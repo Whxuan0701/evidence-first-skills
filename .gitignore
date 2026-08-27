@@ -2,3 +2,5 @@
 .superpowers/
 __pycache__/
 *.py[cod]
+skills/**/outputs/
+*.egg-info/

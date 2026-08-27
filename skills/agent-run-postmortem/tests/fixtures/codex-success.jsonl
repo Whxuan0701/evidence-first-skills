@@ -1,0 +1,5 @@
+{"type":"turn_context","timestamp":"2026-08-27T09:00:00Z","cwd":"/Users/example/project","model":"gpt-test"}
+{"type":"assistant_commentary","timestamp":"2026-08-27T09:00:01Z","text":"I will inspect the repository."}
+{"type":"tool_call","timestamp":"2026-08-27T09:00:02Z","tool_name":"rg","input":{"query":"TODO","path":"/Users/example/project"}}
+{"type":"tool_output","timestamp":"2026-08-27T09:00:03Z","tool_name":"rg","status":"success","output":"No matches"}
+{"type":"final_response","timestamp":"2026-08-27T09:00:04Z","text":"The inspection is complete."}

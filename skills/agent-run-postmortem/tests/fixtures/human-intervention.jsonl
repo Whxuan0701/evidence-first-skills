@@ -1,0 +1,4 @@
+{"event_id":"human-1","event_type":"tool_call","tool_name":"publish","status":"error","input_summary":"release","result_summary":"approval required"}
+{"event_id":"human-2","event_type":"human_intervention","human_intervention":true,"result_summary":"Operator approved the release."}
+{"event_id":"human-3","event_type":"tool_call","tool_name":"publish","status":"success","input_summary":"release","result_summary":"published"}
+{"event_id":"human-4","event_type":"final_response","status":"success","result_summary":"Release completed with operator assistance."}
