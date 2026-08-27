@@ -1,4 +1,4 @@
 interface:
   display_name: Agent Run Postmortem
   short_description: Analyze completed agent runs with source-anchored evidence
-  default_prompt: Analyze this completed agent run and produce an evidence-bounded postmortem.
+  default_prompt: Analyze this completed local agent run and produce an evidence-bounded postmortem with source anchors.

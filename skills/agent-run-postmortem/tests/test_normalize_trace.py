@@ -128,6 +128,13 @@ class NormalizeTraceTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 normalize_trace(path)
 
+    def test_rejects_empty_markdown(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "empty.md"
+            path.write_text("\n", encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "empty"):
+                normalize_trace(path)
+
 
 if __name__ == "__main__":
     unittest.main()

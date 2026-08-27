@@ -169,6 +169,8 @@ def _markdown_event(line, sequence, source_line):
 def normalize_trace(path: Path) -> dict[str, object]:
     path = Path(path)
     raw = path.read_bytes()
+    if not raw.strip():
+        raise ValueError("empty trace input")
     format_name = detect_format(path)
     warnings = []
     events = []
