@@ -95,7 +95,7 @@ def analyze_events(trace: dict[str, object]) -> dict[str, object]:
     index = 0
     while index < len(events):
         event = events[index]
-        if not _is_tool(event):
+        if not _is_failed_tool(event):
             index += 1
             continue
         key = (_text(event, "tool_name"), _text(event, "input_summary"))

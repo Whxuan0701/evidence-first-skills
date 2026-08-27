@@ -98,6 +98,14 @@ class AnalyzeRunTests(unittest.TestCase):
         self.assertEqual(retry["evidence_event_ids"], ["retry-1", "retry-2", "retry-3"])
         self.assertNotIn("success", retry["evidence_event_ids"])
 
+    def test_success_before_failures_does_not_form_ineffective_retry(self):
+        analysis = analyze_events(self.trace(
+            self.event("success", "tool_output", tool_name="deploy", status="success", input_summary="v1"),
+            self.event("retry-1", "tool_call", tool_name="deploy", status="error", input_summary="v1"),
+            self.event("retry-2", "tool_call", tool_name="deploy", status="error", input_summary="v1"),
+        ))
+        self.assertNotIn("ineffective_retry", {item["category"] for item in analysis["signals"]})
+
     def test_empty_input_does_not_form_ineffective_retry(self):
         analysis = analyze_events(self.trace(
             self.event("retry-1", "tool_call", tool_name="deploy", status="error"),
