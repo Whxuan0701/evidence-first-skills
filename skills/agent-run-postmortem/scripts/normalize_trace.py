@@ -33,6 +33,9 @@ def detect_format(path: Path) -> str:
     candidates = [adapter for adapter in adapter_registry() if adapter.can_parse(path, raw)]
     if path.suffix.lower() in {".md", ".markdown"} and any(a.name == "markdown" for a in candidates):
         return "generic-markdown"
+    for preferred in ("otel-json", "cursor", "claude-code"):
+        if any(a.name == preferred for a in candidates):
+            return preferred
     if any(a.name == "codex" for a in candidates):
         return "codex-jsonl"
     if any(a.name == "generic-jsonl" for a in candidates):

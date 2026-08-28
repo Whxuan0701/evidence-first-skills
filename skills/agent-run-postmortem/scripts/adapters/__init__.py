@@ -9,8 +9,11 @@ from __future__ import annotations
 
 from .base import Adapter, AdapterResult, PlaceholderAdapter
 from .codex import Adapter as CodexAdapter
+from .claude_code import Adapter as ClaudeCodeAdapter
+from .cursor import Adapter as CursorAdapter
 from .generic import Adapter as GenericAdapter
 from .markdown import Adapter as MarkdownAdapter
+from .otel_json import Adapter as OtelJsonAdapter
 
 
 _ADAPTER_NAMES = (
@@ -27,9 +30,9 @@ def adapter_registry() -> tuple[Adapter, ...]:
     """Return adapter slots in stable detection/registration order."""
     return (
         CodexAdapter(),
-        PlaceholderAdapter(name="claude-code"),
-        PlaceholderAdapter(name="cursor"),
-        PlaceholderAdapter(name="otel-json"),
+        ClaudeCodeAdapter(),
+        CursorAdapter(),
+        OtelJsonAdapter(),
         GenericAdapter(),
         MarkdownAdapter(),
     )

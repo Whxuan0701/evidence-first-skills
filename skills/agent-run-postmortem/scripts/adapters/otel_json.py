@@ -25,6 +25,13 @@ _LOG_RECORD_KEYS = ("logRecords", "log_records")
 
 # Semantic fields whose values have an unambiguous meaning in an agent run.
 _KNOWN_ATTRIBUTES = {
+    # Common resource/log metadata is recognized so ordinary OTLP exports do
+    # not produce drift warnings; values are still not copied to events.
+    "service.name",
+    "service.version",
+    "telemetry.sdk.name",
+    "telemetry.sdk.version",
+    "log.record.uid",
     "gen_ai.operation.name",
     "gen_ai.tool.name",
     "tool.name",
@@ -174,6 +181,8 @@ def _status(status: Any) -> str | None:
             return "error"
         if "OK" in upper or upper in {"1", "STATUS_CODE_OK"}:
             return "success"
+        if upper == "2":
+            return "error"
         if "UNSET" in upper or upper in {"0"}:
             return "unset"
     elif isinstance(code, (int, float)) and not isinstance(code, bool):
@@ -293,7 +302,11 @@ def _parse_log_request(document: Mapping[str, Any], source_line: int) -> tuple[l
                 attrs = dict(resource_attrs)
                 attrs.update(_attributes(_get(record, "attributes", default=[]), warnings=warnings, source_line=source_line, location=location))
                 severity = str(_get(record, "severityText", "severity_text", default="")).upper()
-                status = "error" if severity in {"ERROR", "FATAL"} else None
+                severity_number = _get(record, "severityNumber", "severity_number")
+                status = "error" if severity in {"ERROR", "FATAL"} or (
+                    isinstance(severity_number, (int, float)) and not isinstance(severity_number, bool)
+                    and severity_number >= 17
+                ) else None
                 body = _text(_get(record, "body")) or ""
                 event = _common_fields(record, attrs=attrs,
                                        trace_id=_get(record, "traceId", "trace_id"),

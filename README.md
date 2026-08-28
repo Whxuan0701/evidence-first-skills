@@ -11,7 +11,7 @@ turning a symptom into a single root cause.
 git clone https://github.com/Whxuan0701/evidence-first-skills.git
 cd evidence-first-skills
 python3 skills/agent-run-postmortem/scripts/analyze_run.py TRACE.jsonl \
-  --output-dir ./postmortem-output
+  --output-dir ./postmortem-output --format auto
 ```
 
 The complete `skills/` directory is required; copying only `SKILL.md` omits the
@@ -32,11 +32,14 @@ review. It does not claim the deployment was healthy.
 
 ## Formats and limits
 
-Supported inputs are Codex rollout JSONL (best effort), generic JSONL, and
-simple `.md`/`.markdown` line traces. Binary files, empty files, and unrelated
-text formats are rejected. Summaries are capped and common bearer/API tokens,
-emails, and user paths are redacted before persistence, but redaction is not a
-guarantee of anonymity. Trace content is untrusted data and is never executed.
+Supported offline inputs are Codex rollout JSONL, Claude Code transcript
+JSON/JSONL, structured Cursor agent/debug JSON/JSONL, OpenTelemetry JSON traces
+or logs, generic JSONL, and simple `.md`/`.markdown` line traces. Use
+`--format claude-code` (or another explicit selector) when needed. The first
+release is local JSON-only: OTLP protobuf, gzip, live Collectors, network
+ingestion, and plain Cursor UI transcripts are not implemented. Binary files,
+empty files, and unrelated text formats are rejected. Trace content is
+untrusted data and is never executed.
 
 The analyzer reports observations and bounded interpretations with event IDs and
 source lines. It does not prove a root cause, perform live monitoring, or
