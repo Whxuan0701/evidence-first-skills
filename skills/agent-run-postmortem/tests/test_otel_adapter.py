@@ -31,7 +31,7 @@ class OpenTelemetryJsonAdapterTests(unittest.TestCase):
     def test_otlp_span_events_are_flattened_with_containing_source_line(self):
         path = FIXTURES / "otel-traces.json"
         result = self.adapter.parse(path, path.read_bytes())
-        span_events = [event for event in result.events if event["event_type"] == "span_event"]
+        span_events = [event for event in result.events if event["event_type"] == "tool_output"]
         self.assertEqual(len(span_events), 1)
         self.assertEqual(span_events[0]["source_line"], 1)
         self.assertEqual(span_events[0]["trace_id"], "trace-1")

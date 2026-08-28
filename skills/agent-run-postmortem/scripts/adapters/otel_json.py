@@ -208,6 +208,16 @@ def _event_type(name: Any, attrs: Mapping[str, str], *, is_log: bool = False) ->
     return "span"
 
 
+def _span_event_type(name: Any) -> str:
+    """Classify only explicit tool lifecycle markers; keep other events generic."""
+    marker = str(name or "").lower()
+    if any(token in marker for token in ("tool.completed", "tool.result", "tool.output")):
+        return "tool_output"
+    if any(token in marker for token in ("tool.started", "tool.call", "tool.invoked")):
+        return "tool_call"
+    return "span_event"
+
+
 def _common_fields(
     record: Mapping[str, Any],
     *,
@@ -273,7 +283,7 @@ def _parse_trace_request(document: Mapping[str, Any], source_line: int) -> tuple
                     event_name = _get(span_event, "name")
                     nested = _common_fields(
                         span_event, attrs=event_attrs, trace_id=trace_id, span_id=span_id,
-                        event_type="span_event", source_line=source_line,
+                        event_type=_span_event_type(event_name), source_line=source_line,
                         result_default=event_name if isinstance(event_name, str) else "",
                     )
                     # OTLP span events have no start/end range; use their own time.
