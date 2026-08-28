@@ -2,6 +2,12 @@
 
 The CLI accepts one local file and detects its format deterministically.
 
+## Adapter selector
+
+Use `--format auto` for structural detection or explicitly select `codex`,
+`claude-code`, `cursor`, `otel-json`, `generic-jsonl`, or `markdown`. Ambiguous
+or unsupported inputs fail closed with exit code `2`.
+
 ## Generic JSONL
 
 One JSON object per line. Blank lines are ignored and malformed lines become
@@ -28,6 +34,25 @@ Records with recognized Codex `type` values are mapped on a best-effort basis.
 Unknown records remain `event_type: unknown` and their redacted record summary
 is preserved for review. Adapter-specific fields outside the mapping are not
 interpreted.
+
+## Claude Code
+
+Local JSONL/JSON transcripts with explicit message/event records are supported.
+Tool uses/results, user messages, timestamps, and explicit completion markers
+are mapped; unknown content blocks become warnings. Vendor UI exports without
+structured records are unsupported.
+
+## Cursor
+
+Local structured agent/debug JSONL or JSON with explicit event/message and tool
+invocation/result fields is supported. Plain UI transcript text is unsupported.
+
+## OpenTelemetry JSON
+
+OTLP `ExportTraceServiceRequest` and `ExportLogsServiceRequest` JSON objects,
+including one request per JSONL line, are supported. Spans, span events, log
+records, status, IDs, and unambiguous semantic attributes are mapped. OTLP
+protobuf, gzip, live Collector ingestion, and network APIs are not implemented.
 
 ## Markdown fallback
 

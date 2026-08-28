@@ -1,0 +1,2 @@
+{"type":"assistant","timestamp":"2026-08-27T10:00:00Z","message":{"role":"assistant","content":[{"type":"private_block","value":"private-block-value"}]}}
+{"type":"assistant","timestamp":"2026-08-27T10:00:01Z","message":{"role":"assistant","content":[{"type":"text","text":"A supported text block remains reviewable."}]}}

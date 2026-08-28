@@ -1,208 +1,101 @@
-"""Normalize untrusted agent-run traces into a deterministic event stream."""
+"""Normalize untrusted agent-run traces through format adapters."""
 
-import hashlib
-import json
-import re
-from datetime import datetime
+from __future__ import annotations
+
 from pathlib import Path
 
+try:
+    from adapters import AdapterResult, adapter_registry
+    from adapters.common import REPLACEMENTS, canonical_event, canonical_warning, redact_text, source_metadata
+except ModuleNotFoundError:
+    from .adapters import AdapterResult, adapter_registry
+    from .adapters.common import REPLACEMENTS, canonical_event, canonical_warning, redact_text, source_metadata
 
-REPLACEMENTS = {
-    "token": "[REDACTED_TOKEN]",
-    "email": "[REDACTED_EMAIL]",
-    "user_path": "[REDACTED_USER_PATH]",
+SUPPORTED_FORMATS = ("codex", "claude-code", "cursor", "otel-json", "generic-jsonl", "markdown")
+_ALIASES = {
+    "codex-jsonl": "codex", "codex": "codex", "claude-code": "claude-code",
+    "cursor": "cursor", "otel-json": "otel-json", "generic": "generic-jsonl",
+    "generic-jsonl": "generic-jsonl", "generic-markdown": "markdown", "markdown": "markdown",
 }
-SUMMARY_LIMIT = 500
-SUPPORTED_FORMATS = ("codex-jsonl", "generic-jsonl", "generic-markdown")
-KNOWN_CODEX_TYPES = {
-    "turn_context", "assistant_commentary", "tool_call", "tool_output",
-    "final_response", "user_message", "system", "assistant", "retry",
-    "human_intervention",
-}
-RESULT_TEXT_TYPES = {"assistant_commentary", "final_response", "assistant"}
 
 
-def redact_text(value: str) -> tuple[str, list[str]]:
-    """Replace common secrets and identifying values, returning categories seen."""
-    categories = []
-    patterns = (
-        ("token", re.compile(r"\bBearer\s+[A-Za-z0-9][A-Za-z0-9._~+/=-]{7,}", re.IGNORECASE)),
-        ("token", re.compile(
-            r"\b(?:api[_-]?key|x-api-key|access[_-]?token|secret[_-]?key|client[_-]?secret)"
-            r"\s*[:=]\s*[\"']?[A-Za-z0-9][A-Za-z0-9._~+/=-]{7,}[\"']?",
-            re.IGNORECASE,
-        )),
-        ("token", re.compile(
-            r"\b(?:sk-[A-Za-z0-9_-]+|ghp_[A-Za-z0-9_]+|github_pat_[A-Za-z0-9_]+|"
-            r"AIza[A-Za-z0-9_-]+|xox[baprs]-[A-Za-z0-9-]+|AKIA[0-9A-Z]{16})\b"
-        )),
-        ("email", re.compile(r"\b[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}\b")),
-        ("user_path", re.compile(r"/(?:Users|home)/[^,;\"'\n)\]}]+")),
-    )
-    result = value
-    for category, pattern in patterns:
-        result, count = pattern.subn(REPLACEMENTS[category], result)
-        categories.extend([category] * count)
-    return result, categories
-
-
-def _summary(value) -> tuple[str, list[str]]:
-    if value is None:
-        return "", []
-    if not isinstance(value, str):
-        value = json.dumps(value, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
-    value, categories = redact_text(value)
-    value = " ".join(value.split())
-    return value[:SUMMARY_LIMIT], categories
+def _read(path: Path) -> bytes:
+    raw = Path(path).read_bytes()
+    if not raw.strip():
+        raise ValueError("empty trace input")
+    return raw
 
 
 def detect_format(path: Path) -> str:
+    """Detect a legacy format name for compatibility with existing callers."""
     path = Path(path)
-    if path.suffix.lower() in {".md", ".markdown"}:
+    raw = _read(path)
+    candidates = [adapter for adapter in adapter_registry() if adapter.can_parse(path, raw)]
+    if path.suffix.lower() in {".md", ".markdown"} and any(a.name == "markdown" for a in candidates):
         return "generic-markdown"
-    found_json_object = False
-    found_codex_record = False
-    with path.open("r", encoding="utf-8", errors="replace") as handle:
-        for line in handle:
-            if not line.strip():
-                continue
-            try:
-                record = json.loads(line)
-            except json.JSONDecodeError:
-                continue
-            if isinstance(record, dict):
-                found_json_object = True
-                if record.get("type") in KNOWN_CODEX_TYPES:
-                    found_codex_record = True
-    if found_codex_record:
+    for preferred in ("otel-json", "cursor", "claude-code"):
+        if any(a.name == preferred for a in candidates):
+            return preferred
+    if any(a.name == "codex" for a in candidates):
         return "codex-jsonl"
-    if found_json_object:
+    if any(a.name == "generic-jsonl" for a in candidates):
         return "generic-jsonl"
-    raise ValueError("Unsupported trace format; supported formats: %s" % ", ".join(SUPPORTED_FORMATS))
+    raise ValueError(
+        "Unsupported or ambiguous trace format; supported formats: %s (legacy aliases: codex-jsonl, generic-markdown)"
+        % ", ".join(SUPPORTED_FORMATS)
+    )
 
 
-def _timestamp(value):
-    if not isinstance(value, str) or not value.strip():
-        return None
-    try:
-        datetime.fromisoformat(value.replace("Z", "+00:00"))
-        return value
-    except ValueError:
-        return None
-
-
-def _event_base(sequence, source_line):
-    return {
-        "event_id": "event-%04d" % sequence,
-        "sequence": sequence,
-        "source_line": source_line,
-        "timestamp": None,
-        "event_type": "unknown",
-        "tool_name": None,
-        "status": None,
-        "duration_ms": None,
-        "input_summary": "",
-        "result_summary": "",
-        "retry_of": None,
-        "human_intervention": False,
-        "redactions": [],
-    }
-
-
-def _json_event(record, sequence, source_line, codex):
-    event = _event_base(sequence, source_line)
-    if codex:
-        event_type = record.get("type") if record.get("type") in KNOWN_CODEX_TYPES else "unknown"
+def _select_adapter(path: Path, raw: bytes, format_name: str):
+    adapters = {adapter.name: adapter for adapter in adapter_registry()}
+    if format_name == "auto":
+        detected = detect_format(path)
+        name = _ALIASES[detected]
     else:
-        event_type = record.get("event_type", record.get("type", "unknown"))
-    event["event_type"], type_redactions = _summary(event_type if isinstance(event_type, str) else "unknown")
-    event["timestamp"] = _timestamp(record.get("timestamp", record.get("created_at")))
-    event["tool_name"], tool_redactions = _summary(record.get("tool_name", record.get("tool")))
-    event["status"], status_redactions = _summary(record.get("status"))
-    if event["tool_name"] == "":
-        event["tool_name"] = None
-    if event["status"] == "":
-        event["status"] = None
-    duration_ms = record.get("duration_ms")
-    if (isinstance(duration_ms, (int, float)) and not isinstance(duration_ms, bool)
-            and duration_ms >= 0 and duration_ms != float("inf") and duration_ms != float("-inf")):
-        event["duration_ms"] = duration_ms
-    event["retry_of"], retry_redactions = _summary(record.get("retry_of"))
-    if event["retry_of"] == "":
-        event["retry_of"] = None
-    event["human_intervention"] = bool(record.get("human_intervention", event_type == "human_intervention"))
-    text_value = record.get("text", "")
-    if event_type in RESULT_TEXT_TYPES:
-        input_value = record.get("input_summary", record.get("input", ""))
-        result_value = record.get("result_summary", record.get("output", record.get("result", text_value)))
+        detected = None
+        name = _ALIASES.get(format_name)
+        if name is None:
+            raise ValueError("unsupported format %s; supported formats: %s" % (format_name, ", ".join(SUPPORTED_FORMATS)))
+    adapter = adapters.get(name)
+    if adapter is None or not adapter.can_parse(path, raw):
+        raise ValueError("input does not match requested format %s" % format_name)
+    if format_name == "auto":
+        source_format = detected
+    elif name == "markdown":
+        source_format = "generic-markdown"
+    elif name == "codex":
+        source_format = "codex-jsonl"
     else:
-        input_value = record.get("input_summary", record.get("input", text_value))
-        result_value = record.get("result_summary", record.get("output", record.get("result", "")))
-    event["input_summary"], input_redactions = _summary(input_value)
-    event["result_summary"], result_redactions = _summary(result_value)
-    if event_type == "unknown" and codex:
-        event["result_summary"], result_redactions = _summary(record)
-    event["redactions"] = (type_redactions + tool_redactions + status_redactions + retry_redactions
-                            + input_redactions + result_redactions)
-    if isinstance(record.get("event_id"), str):
-        event["event_id"], event_id_redactions = _summary(record["event_id"])
-        event["redactions"].extend(event_id_redactions)
-    return event
+        source_format = name
+    return adapter, source_format
 
 
-def _markdown_event(line, sequence, source_line):
-    event = _event_base(sequence, source_line)
-    match = re.match(r"^\s*(\d{4}-\d\d-\d\d[T ]\d\d:\d\d:\d\d(?:\.\d+)?(?:Z|[+-]\d\d:\d\d))\s*[-|:]\s*(.*)$", line)
-    text = line
-    if match:
-        event["timestamp"] = _timestamp(match.group(1))
-        text = match.group(2)
-    type_match = re.match(r"([A-Za-z_]+)\s*:\s*(.*)$", text)
-    if type_match:
-        event["event_type"] = type_match.group(1)
-        text = type_match.group(2)
-    event["result_summary"], event["redactions"] = _summary(text)
-    event["human_intervention"] = event["event_type"] in {"human", "human_intervention"}
-    return event
-
-
-def normalize_trace(path: Path) -> dict[str, object]:
+def normalize_trace(path: Path, format_name: str = "auto") -> dict[str, object]:
+    """Return a redacted schema-v2 trace while preserving v1 event semantics."""
     path = Path(path)
-    raw = path.read_bytes()
-    if not raw.strip():
-        raise ValueError("empty trace input")
-    format_name = detect_format(path)
-    warnings = []
-    events = []
-    sequence = 0
-    if format_name.endswith("jsonl"):
-        for source_line, line in enumerate(raw.decode("utf-8", errors="replace").splitlines(), 1):
-            if not line.strip():
-                continue
-            try:
-                record = json.loads(line)
-            except (json.JSONDecodeError, TypeError) as error:
-                warnings.append({"source_line": source_line, "message": "invalid JSON: %s" % error.msg if isinstance(error, json.JSONDecodeError) else "invalid JSON"})
-                continue
-            if not isinstance(record, dict):
-                warnings.append({"source_line": source_line, "message": "JSON record is not an object"})
-                continue
-            sequence += 1
-            events.append(_json_event(record, sequence, source_line, format_name == "codex-jsonl"))
-    else:
-        for source_line, line in enumerate(raw.decode("utf-8", errors="replace").splitlines(), 1):
-            if line.strip():
-                sequence += 1
-                events.append(_markdown_event(line, sequence, source_line))
+    raw = _read(path)
+    adapter, source_format = _select_adapter(path, raw, format_name)
+    result = adapter.parse(path, raw)
+    if not isinstance(result, AdapterResult):
+        raise TypeError("adapter returned an invalid result")
+    platform = "generic" if adapter.name == "generic-jsonl" else ("markdown" if adapter.name == "markdown" else adapter.name)
+    events = [
+        canonical_event(event, sequence=index, source_line=int(event.get("source_line", index)), platform=platform)
+        for index, event in enumerate(result.events, 1)
+    ]
+    warnings = [canonical_warning(warning) for warning in result.warnings]
     counts = {category: 0 for category in REPLACEMENTS}
-    for event in events:
-        for category in event["redactions"]:
-            counts[category] += 1
-    displayed_path, _ = redact_text(str(path))
+    for item in [*events, *warnings]:
+        for category in item.get("redactions", []):
+            if category in counts:
+                counts[category] += 1
     return {
-        "schema_version": "1",
-        "source": {"path": displayed_path, "sha256": hashlib.sha256(raw).hexdigest(), "format": format_name},
+        "schema_version": "2",
+        "source": source_metadata(path, raw, format_name=source_format, platform=platform, adapter_version=adapter.version),
         "warnings": warnings,
         "redaction_counts": counts,
         "events": events,
     }
+
+
+__all__ = ["normalize_trace", "detect_format", "redact_text"]

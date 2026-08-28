@@ -1,0 +1,4 @@
+{"type":"user","timestamp":"2026-08-27T10:00:00Z","message":{"role":"user","id":"msg-user-1","content":"Inspect the repository with Bearer sk-claude-secret-123"}}
+{"type":"assistant","timestamp":"2026-08-27T10:00:01Z","message":{"role":"assistant","id":"msg-assistant-1","content":[{"type":"tool_use","id":"toolu-1","name":"Bash","input":{"command":"rg --files"}}]}}
+{"type":"user","timestamp":"2026-08-27T10:00:02Z","message":{"role":"user","content":[{"type":"tool_result","tool_use_id":"toolu-1","content":"skills/agent-run-postmortem/SKILL.md"}]}}
+{"type":"assistant","timestamp":"2026-08-27T10:00:03Z","message":{"role":"assistant","id":"msg-assistant-2","content":[{"type":"text","text":"The repository inspection is complete."}],"stop_reason":"end_turn"},"is_final":true}

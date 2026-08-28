@@ -330,16 +330,21 @@ def write_artifacts(trace: dict[str, object], analysis: dict[str, object], outpu
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("input", type=Path, help="local Codex, generic JSONL, or Markdown trace")
+    parser.add_argument("input", type=Path, help="local offline agent trace export")
     parser.add_argument("--output-dir", required=True, type=Path, help="directory for generated artifacts")
     parser.add_argument("--force", action="store_true", help="replace existing artifact files")
+    parser.add_argument(
+        "--format", default="auto",
+        choices=("auto", "codex", "claude-code", "cursor", "otel-json", "generic-jsonl", "markdown"),
+        help="input adapter (default: auto)",
+    )
     args = parser.parse_args(argv)
     try:
         if not args.input.is_file():
             raise ValueError("input trace does not exist or is not a file")
         if args.output_dir.exists() and not args.output_dir.is_dir():
             raise ValueError("output directory is not a directory")
-        trace = normalize_trace(args.input)
+        trace = normalize_trace(args.input, args.format)
         analysis = analyze_events(trace)
         write_artifacts(trace, analysis, args.output_dir, args.force)
     except FileExistsError as error:

@@ -69,6 +69,23 @@ class CliTests(unittest.TestCase):
             self.assertEqual(len(timeline["events"]), 4)
             self.assertIn("redaction_counts", report)
 
+    def test_cli_accepts_explicit_format_and_writes_v2(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture = Path(__file__).parent / "fixtures" / "codex-success.jsonl"
+            result = run_cli(fixture, Path(tmp), "--format", "codex")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            timeline = json.loads((Path(tmp) / "timeline.json").read_text(encoding="utf-8"))
+            self.assertEqual(timeline["schema_version"], "2")
+            self.assertEqual(timeline["source"]["platform"], "codex")
+
+    def test_cli_wrong_explicit_format_returns_two_without_outputs(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            fixture = Path(__file__).parent / "fixtures" / "generic-run.jsonl"
+            output_dir = Path(tmp) / "out"
+            result = run_cli(fixture, output_dir, "--format", "cursor")
+            self.assertEqual(result.returncode, 2)
+            self.assertFalse(output_dir.exists())
+
 
 if __name__ == "__main__":
     unittest.main()

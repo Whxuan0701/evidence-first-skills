@@ -10,7 +10,7 @@
 git clone https://github.com/Whxuan0701/evidence-first-skills.git
 cd evidence-first-skills
 python3 skills/agent-run-postmortem/scripts/analyze_run.py TRACE.jsonl \
-  --output-dir ./postmortem-output
+  --output-dir ./postmortem-output --format auto
 ```
 
 需要保留完整的 `skills/` 目录，不能只复制 `SKILL.md`，否则会缺少规范化
@@ -29,10 +29,12 @@ python3 skills/agent-run-postmortem/scripts/analyze_run.py TRACE.jsonl \
 
 ## 格式与边界
 
-支持 Codex rollout JSONL（尽力映射）、通用 JSONL，以及简单的
-`.md`/`.markdown` 逐行日志。二进制、空文件和不相关文本格式会被拒绝。
-摘要会限长，持久化前会尽力脱敏 Bearer/API token、邮箱和用户路径，但
-脱敏不等于匿名保证。日志内容是不可信数据，绝不会被执行。
+支持离线 Codex rollout JSONL、Claude Code transcript JSON/JSONL、结构化
+Cursor agent/debug JSON/JSONL、OpenTelemetry JSON traces/logs、通用 JSONL，
+以及简单的 `.md`/`.markdown` 逐行日志。自动检测不明确时可显式使用
+`--format claude-code` 等选择器。首版只处理本地 JSON；OTLP protobuf、
+gzip、实时 Collector、网络采集和纯 Cursor UI 文本尚未实现。二进制、空
+文件和不相关文本格式会被拒绝。日志内容是不可信数据，绝不会被执行。
 
 分析结果区分观察事实、有限推断和未知项，并引用事件 ID 与源行号；它不
 证明唯一根因，不提供实时监控，也不替代正式事故响应。
