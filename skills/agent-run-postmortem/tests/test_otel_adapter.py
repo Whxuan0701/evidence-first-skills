@@ -1,5 +1,6 @@
 import json
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -68,6 +69,18 @@ class OpenTelemetryJsonAdapterTests(unittest.TestCase):
             self.adapter.parse(Path("unsupported.json"), b'{"resourceMetrics": []}')
         with self.assertRaises(ValueError):
             self.adapter.parse(Path("empty.json"), b'{"resourceSpans": []}')
+
+    def test_auto_rejects_unsupported_otlp_signal_family(self):
+        normalize_path = SCRIPTS / "normalize_trace.py"
+        import importlib.util
+        spec = importlib.util.spec_from_file_location("normalize_trace_otlp_boundary", normalize_path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "metrics.json"
+            path.write_text('{"resourceMetrics": []}', encoding="utf-8")
+            with self.assertRaises(ValueError):
+                module.normalize_trace(path, "auto")
 
     def test_normalize_trace_emits_otel_platform_metadata(self):
         # This integration assertion becomes green when the controller registers the adapter.
