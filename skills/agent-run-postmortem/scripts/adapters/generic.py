@@ -41,11 +41,16 @@ class Adapter:
     def can_parse(self, path: Path, raw: bytes) -> bool:
         if path.suffix.lower() in {".md", ".markdown"}:
             return False
-        return any(
-            isinstance(record, dict)
-            for line in raw.decode("utf-8", errors="replace").splitlines()
-            for record in [self._load(line)]
-        )
+        for line in raw.decode("utf-8", errors="replace").splitlines():
+            record = self._load(line)
+            if not isinstance(record, dict):
+                continue
+            # OTLP envelopes belong to the dedicated adapter, including
+            # unsupported signal families such as resourceMetrics.
+            if any(key in record for key in ("resourceSpans", "resource_spans", "resourceLogs", "resource_logs", "resourceMetrics", "resource_metrics")):
+                continue
+            return True
+        return False
 
     @staticmethod
     def _load(line: str) -> object:
@@ -74,4 +79,3 @@ class Adapter:
         if not events:
             raise ValueError("Generic JSONL input contains no usable records")
         return AdapterResult(events=events, warnings=warnings)
-
