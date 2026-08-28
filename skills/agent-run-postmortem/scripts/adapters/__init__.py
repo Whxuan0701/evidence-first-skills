@@ -8,6 +8,9 @@ attach adapter metadata without claiming support for those formats yet.
 from __future__ import annotations
 
 from .base import Adapter, AdapterResult, PlaceholderAdapter
+from .codex import Adapter as CodexAdapter
+from .generic import Adapter as GenericAdapter
+from .markdown import Adapter as MarkdownAdapter
 
 
 _ADAPTER_NAMES = (
@@ -22,7 +25,14 @@ _ADAPTER_NAMES = (
 
 def adapter_registry() -> tuple[Adapter, ...]:
     """Return adapter slots in stable detection/registration order."""
-    return tuple(PlaceholderAdapter(name=name) for name in _ADAPTER_NAMES)
+    return (
+        CodexAdapter(),
+        PlaceholderAdapter(name="claude-code"),
+        PlaceholderAdapter(name="cursor"),
+        PlaceholderAdapter(name="otel-json"),
+        GenericAdapter(),
+        MarkdownAdapter(),
+    )
 
 
 __all__ = ["Adapter", "AdapterResult", "adapter_registry"]
