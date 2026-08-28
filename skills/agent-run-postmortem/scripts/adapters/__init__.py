@@ -1,0 +1,28 @@
+"""Deterministic adapter registry.
+
+Platform-specific implementations are intentionally registered by later
+tasks.  Task 1 exposes stable names and versions so the canonical builder can
+attach adapter metadata without claiming support for those formats yet.
+"""
+
+from __future__ import annotations
+
+from .base import Adapter, AdapterResult, PlaceholderAdapter
+
+
+_ADAPTER_NAMES = (
+    "codex",
+    "claude-code",
+    "cursor",
+    "otel-json",
+    "generic-jsonl",
+    "markdown",
+)
+
+
+def adapter_registry() -> tuple[Adapter, ...]:
+    """Return adapter slots in stable detection/registration order."""
+    return tuple(PlaceholderAdapter(name=name) for name in _ADAPTER_NAMES)
+
+
+__all__ = ["Adapter", "AdapterResult", "adapter_registry"]
