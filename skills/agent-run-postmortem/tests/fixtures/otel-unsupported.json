@@ -1,0 +1,1 @@
+{"resourceSpans":[{"scopeSpans":[{"spans":[{"traceId":"trace-secret","spanId":"span-secret","name":"unknown","attributes":[{"key":"custom.secret","value":{"stringValue":"fake-secret-value"}},{"key":"known.safe","value":{"stringValue":"ok"}}]}]}]}]}

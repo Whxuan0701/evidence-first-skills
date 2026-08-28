@@ -1,0 +1,2 @@
+{"resourceLogs":[{"resource":{"attributes":[{"key":"service.name","value":{"stringValue":"agent-runner"}}]},"scopeLogs":[{"scope":{"name":"postmortem"},"logRecords":[{"timeUnixNano":"1710000100000000000","severityNumber":17,"severityText":"ERROR","body":{"stringValue":"tool failed"},"attributes":[{"key":"log.record.uid","value":{"stringValue":"log-1"}}],"traceId":"trace-log-1","spanId":"span-log-1"}]}]}]}
+{"resourceLogs":[{"scopeLogs":[{"logRecords":[{"timeUnixNano":"1710000101000000000","severityText":"INFO","body":{"stringValue":"retry started"}}]}]}]}
