@@ -1,0 +1,21 @@
+{
+  "platform": "cursor",
+  "export_version": "1",
+  "requests": [
+    {
+      "request_id": "cursor-request-1",
+      "timestamp": "2026-08-27T11:00:00Z",
+      "messages": [
+        {"role": "user", "content": "Run the test suite"},
+        {"role": "assistant", "content": "I will run the tests.", "completed": false}
+      ],
+      "tool_calls": [
+        {"id": "cursor-tool-1", "name": "terminal", "arguments": {"command": "python3 -m unittest"}}
+      ],
+      "tool_results": [
+        {"id": "cursor-result-1", "tool_call_id": "cursor-tool-1", "status": "success", "output": "36 tests passed"}
+      ],
+      "completed": true
+    }
+  ]
+}
