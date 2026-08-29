@@ -49,6 +49,7 @@ class ReleaseContractTests(unittest.TestCase):
         )
         self.assertIn("EMPTY_SUPPLEMENT_FILE", contract)
         self.assertIn("UNREADABLE_SUPPLEMENT_FILE", contract)
+        self.assertIn("UNREADABLE_MANUSCRIPT_FILE", contract)
         self.assertIn("--fail-on-unknown", contract)
         self.assertIn("--force", contract)
 

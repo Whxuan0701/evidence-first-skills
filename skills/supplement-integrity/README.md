@@ -47,7 +47,7 @@ For a fail-closed CI or submission gate, add both `--fail-on-blocking --fail-on-
 | `BLOCKING` | A cited item is missing or duplicated; resolve before submission. |
 | `WARNING` | Review orphan files, numbering gaps, duplicate captions, or numeric disagreement. |
 | `INFO` | An audit fact such as the recorded hash manifest. |
-| `UNKNOWN` | Reliable extraction or label mapping was not possible; never treat it as pass. |
+| `UNKNOWN` | Reliable extraction, label mapping, or hashing was not possible; never treat it as pass. |
 
 ## Runtime and Dependencies
 

@@ -41,7 +41,7 @@ Compound filenames that carry multiple assets, such as `Supplementary_Figure_1_a
 
 ## Status Contract
 
-`BLOCKING` means the package cannot be trusted for the cited item (for example, a missing or duplicate file). `WARNING` means author review is required. `INFO` records an audit fact. `UNKNOWN` means an input or extraction boundary prevented a reliable check. See [references/output-contract.md](references/output-contract.md) for the JSON fields.
+`BLOCKING` means the package cannot be trusted for the cited item (for example, a missing or duplicate file). `WARNING` means author review is required. `INFO` records an audit fact. `UNKNOWN` means an input or extraction boundary prevented a reliable check, including a failed manuscript or supplement hash. See [references/output-contract.md](references/output-contract.md) for the JSON fields.
 
 `UNKNOWN` is not a pass. The CLI exits non-zero for `UNKNOWN` only when `--fail-on-unknown` is supplied; use it together with `--fail-on-blocking` when incomplete extraction must stop a gate. Existing report files are protected by default and require `--force`.
 

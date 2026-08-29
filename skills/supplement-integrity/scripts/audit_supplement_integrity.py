@@ -703,6 +703,15 @@ def audit_package(manuscript_path: Path | str, supplement_dir: Path | str) -> di
     for source, text in manuscript_segments:
         references.extend(parse_references(text, source))
     findings: list[dict[str, object]] = []
+    if manuscript_hash is None:
+        findings.append(
+            finding(
+                "UNREADABLE_MANUSCRIPT_FILE",
+                "UNKNOWN",
+                "Could not read the manuscript to record its SHA-256 hash; file integrity is unverified.",
+                [str(manuscript)],
+            )
+        )
     if manuscript_error:
         manuscript_code = (
             "UNRESOLVED_LATEX_INCLUDE"

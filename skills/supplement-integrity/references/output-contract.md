@@ -49,6 +49,7 @@ Overall status is `BLOCKING` when any blocking finding exists, then `UNKNOWN`, t
 | `CAPTION_NUMERIC_MISMATCH` | `WARNING` | Numeric candidates differ for one label across text sources. |
 | `EMPTY_SUPPLEMENT_FILE` | `BLOCKING` or `UNKNOWN` | An empty supplement file has an inferred label or aggregate role (`BLOCKING`), or is otherwise unlabelled (`UNKNOWN`). |
 | `UNREADABLE_SUPPLEMENT_FILE` | `UNKNOWN` | A supplement file could not be read for hashing; its integrity is unverified. |
+| `UNREADABLE_MANUSCRIPT_FILE` | `UNKNOWN` | The manuscript could not be read for hashing; its integrity is unverified. |
 | `UNREADABLE_*` / `UNLABELED_*` | `UNKNOWN` | A reliable mapping or text check was not possible. `UNREADABLE_AGGREGATE_CONTAINER` is used for one-file supplement packages. |
 | `UNRESOLVED_LATEX_INCLUDE` | `UNKNOWN` | A static `\input`/`\include` target is missing, unsupported, unreadable, or outside the manuscript/supplement project root; source coverage is incomplete. |
 | `NO_SUPPLEMENT_REFERENCES` | `UNKNOWN` | No visible Supplementary/Extended Data label was found; implicit LaTeX references still need manual review. |

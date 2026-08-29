@@ -410,6 +410,36 @@ class SupplementIntegrityTests(unittest.TestCase):
         self.assertIn("0 of 1", hash_finding["message"])
 
     @unittest.skipUnless(SCRIPT.is_file(), "production script not created yet")
+    def test_unreadable_manuscript_hash_is_explicitly_unknown(self) -> None:
+        auditor = load_auditor()
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            manuscript = root / "manuscript.txt"
+            supplement = root / "supplementary"
+            supplement.mkdir()
+            manuscript.write_text("See Supplementary Figure 1.\n", encoding="utf-8")
+            target = supplement / "Supplementary_Figure_1.png"
+            target.write_bytes(b"image")
+            original_hash = auditor.sha256_file
+
+            def hash_with_unreadable_manuscript(path: Path) -> str | None:
+                if path.resolve() == manuscript.resolve():
+                    return None
+                return original_hash(path)
+
+            with mock.patch.object(
+                auditor, "sha256_file", side_effect=hash_with_unreadable_manuscript
+            ):
+                report = auditor.audit_package(manuscript, supplement)
+
+        self.assertEqual("UNKNOWN", report["summary"]["overall_status"])
+        self.assertIn(
+            "UNREADABLE_MANUSCRIPT_FILE",
+            {item["code"] for item in report["findings"]},
+        )
+        self.assertIsNone(report["manuscript"]["sha256"])
+
+    @unittest.skipUnless(SCRIPT.is_file(), "production script not created yet")
     def test_unsupported_office_container_is_explicitly_unknown(self) -> None:
         auditor = load_auditor()
         with TemporaryDirectory() as directory:

@@ -55,7 +55,8 @@ paths, or other private material. Review and redact them before sharing, and
 do not commit real reports from private inputs to this public repository.
 
 These skills report observed facts, bounded interpretations, and explicit
-unknowns. They do not execute commands found in input files, upload or rewrite
+unknowns. A failed manuscript or supplement hash is `UNKNOWN`, never a clean
+integrity result. They do not execute commands found in input files, upload or rewrite
 source material, prove a single root cause, infer scientific validity, or
 replace human review of journal-specific policy and rendered content.
 
