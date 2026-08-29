@@ -1,0 +1,4 @@
+Results refer to Supplementary Figure 1 and Supplementary Table 1.
+The protocol is described in Supplementary Methods.
+Supplementary Figure 1: response was 42%.
+Supplementary Table 1: sample count was 10.

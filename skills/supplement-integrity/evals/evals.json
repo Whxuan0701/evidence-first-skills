@@ -1,0 +1,25 @@
+{
+  "skill_name": "supplement-integrity",
+  "evals": [
+    {
+      "id": "missing-cited-figure",
+      "prompt": "Audit manuscript.tex and the Supplementary directory before submission. The text cites Supplementary Fig. 1 and Supplementary Fig. 2, but only Supplementary_Figure_1.pdf exists.",
+      "expected_output": "Run the bundled offline checker, produce JSON and Markdown reports, mark Supplementary Figure 2 as MISSING_REFERENCED_ITEM with BLOCKING status, and do not create or rename a file."
+    },
+    {
+      "id": "s-style-and-binary-assets",
+      "prompt": "Audit a DOCX manuscript that cites Fig. S1 and Table S2. The supplement contains Fig_S1.png and Table_S2.xlsx. Do not upload the package.",
+      "expected_output": "Extract visible DOCX text, match Fig. S1/Table S2 to the binary assets, record SHA-256 hashes, and explain that embedded captions in images/spreadsheets were not inspected."
+    },
+    {
+      "id": "caption-and-number-review",
+      "prompt": "The manuscript and supplementary text both contain captions for Supplementary Figure 1, but one says 42% and the other says 43%; Supplementary Figures 1 and 3 are present with no 2.",
+      "expected_output": "Report CAPTION_NUMERIC_MISMATCH and REFERENCE_NUMBER_GAP as WARNING findings with source-line evidence, while keeping the original files unchanged."
+    },
+    {
+      "id": "unreadable-source",
+      "prompt": "Run the preflight on a supplementary PDF that is encrypted or has no extractable text. The filename is Supplementary_Figure_1.pdf and the manuscript cites it.",
+      "expected_output": "Hash and inventory the file, mark text-dependent checks UNKNOWN with a clear extraction reason, and never claim the package is clean solely because the file exists."
+    }
+  ]
+}

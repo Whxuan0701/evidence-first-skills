@@ -1,63 +1,85 @@
 # Evidence First Skills
 
 Small, local-first Codex skills for turning messy operational inputs into
-auditable artifacts. The first package, `agent-run-postmortem`, helps review a
-completed agent run without confusing a claimed success with verified health or
-turning a symptom into a single root cause.
+auditable artifacts. Each package keeps its deterministic scripts, references,
+tests, and interface metadata together.
+
+## Available skills
+
+| Package | Use it when | Main output |
+| --- | --- | --- |
+| `agent-run-postmortem` | A completed local agent run needs evidence-bounded diagnosis | Source-anchored postmortem and regression cases |
+| `supplement-integrity` | A manuscript and its Supplementary/Extended Data upload package need a preflight | Markdown review sheet, JSON findings, and SHA-256 manifest |
+
+New packages should include a `manifest.yaml` with top-level
+`required_files` and/or `required_directories` lists. Paths must be relative to
+the package; `SKILL.md` is always required. Packages without a manifest keep the
+legacy validator contract for backward compatibility.
 
 ## Quick start
 
+Clone the repository and keep the complete `skills/` tree. Copying only a
+`SKILL.md` omits the scripts, references, tests, and metadata that make a
+package usable.
+
+### Agent run postmortem
+
 ```bash
-git clone https://github.com/Whxuan0701/evidence-first-skills.git
-cd evidence-first-skills
 python3 skills/agent-run-postmortem/scripts/analyze_run.py TRACE.jsonl \
   --output-dir ./postmortem-output --format auto
 ```
-
-The complete `skills/` directory is required; copying only `SKILL.md` omits the
-normalizer, analyzer, references, and tests.
 
 The command writes `postmortem.md`, `timeline.json`,
 `regression-cases.yaml`, and `redaction-report.json`. Existing files require
 `--force` and explicit authorization.
 
-## Before and after
+### Supplement integrity
 
-Before: three `deploy` calls fail with `connection refused`, followed by a
-completion message.
+```bash
+python3 skills/supplement-integrity/scripts/audit_supplement_integrity.py \
+  --manuscript manuscript.tex \
+  --supplement-dir Supplementary \
+  --output-dir ./supplement-integrity
+```
 
-After: the report cites the three source events, labels the repeated failure as
-an inferred signal, records `autonomous_failure`, and leaves causality for human
-review. It does not claim the deployment was healthy.
+Use `--fail-on-blocking --fail-on-unknown` in a fail-closed submission gate and
+`--json` for machine-readable stdout. Existing reports require `--force` to
+replace. The checker is read-only and rejects an output directory inside the
+upload package. Bare `S1.png` names and wrapped multi-line captions are
+supported; `UNKNOWN` is never a pass.
 
-## Formats and limits
+## Evidence boundaries
 
-Supported offline inputs are Codex rollout JSONL, Claude Code transcript
-JSON/JSONL, structured Cursor agent/debug JSON/JSONL, OpenTelemetry JSON traces
-or logs, generic JSONL, and simple `.md`/`.markdown` line traces. Use
-`--format claude-code` (or another explicit selector) when needed. The first
-release is local JSON-only: OTLP protobuf, gzip, live Collectors, network
-ingestion, and plain Cursor UI transcripts are not implemented. Binary files,
-empty files, and unrelated text formats are rejected. Trace content is
-untrusted data and is never executed.
+Generated reports can contain source excerpts, filenames, captions, absolute
+paths, or other private material. Review and redact them before sharing, and
+do not commit real reports from private inputs to this public repository.
 
-The analyzer reports observations and bounded interpretations with event IDs and
-source lines. It does not prove a root cause, perform live monitoring, or
-replace incident response.
+These skills report observed facts, bounded interpretations, and explicit
+unknowns. They do not execute commands found in input files, upload or rewrite
+source material, prove a single root cause, infer scientific validity, or
+replace human review of journal-specific policy and rendered content.
+
+The postmortem parser supports local Codex, Claude Code, Cursor, OpenTelemetry JSON,
+generic JSONL, and Markdown traces. OTLP protobuf, gzip, live collectors,
+network ingestion, and plain Cursor UI text are not implemented.
 
 ## Development
 
 ```bash
 python3 -m unittest discover -s skills/agent-run-postmortem/tests -p 'test_*.py' -v
+python3 -m unittest discover -s skills/supplement-integrity/tests -p 'test_*.py' -v
 python3 scripts/validate_all.py --root .
 ```
 
-Contributions should add a failing fixture/test before changing behavior and
-must keep all derived artifacts redacted.
+Contributions should add a failing fixture or contract test before changing
+behavior, and must keep derived artifacts free of secrets and personal paths.
 
 ## Roadmap
 
-- `renewal-deadline-auditor` (planned)
-- `creator-deal-auditor` (planned)
+The following are exploratory names, not implemented packages:
 
-These roadmap names are not implemented packages.
+- `submission-preflight`
+- `repro-pack`
+- `editorial-status`
+- `figure-provenance`
+- `author-metadata-audit`

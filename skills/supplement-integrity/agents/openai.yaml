@@ -1,0 +1,4 @@
+interface:
+  display_name: "Supplement Integrity"
+  short_description: "Audit supplement references and submission files"
+  default_prompt: "Use $supplement-integrity to audit a manuscript and its supplementary-material package."

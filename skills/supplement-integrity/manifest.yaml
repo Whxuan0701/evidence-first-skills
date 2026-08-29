@@ -1,0 +1,37 @@
+name: supplement-integrity
+version: 0.1.0
+description: >
+  Declarative manifest for the offline manuscript and supplementary-material
+  integrity preflight. The skill keeps the output contract in a small
+  reference and delegates deterministic checks to the bundled standard-library
+  script.
+
+required_files:
+  - SKILL.md
+  - agents/openai.yaml
+  - scripts/audit_supplement_integrity.py
+  - references/output-contract.md
+  - evals/evals.json
+  - README.md
+  - README.zh-CN.md
+
+required_directories:
+  - tests
+
+always_load:
+  - references/output-contract.md
+
+quality_tools:
+  script: scripts/audit_supplement_integrity.py
+  use_when: before an initial submission or revision package is archived or uploaded
+  purpose: detect cross-reference, label, caption, numeric-candidate, and checksum risks without editing source files
+
+references:
+  on_demand:
+    - condition: interpreting report fields, statuses, or finding codes
+      path: references/output-contract.md
+
+interface:
+  display_name: "Supplement Integrity"
+  short_description: "Audit supplement references and submission files"
+  default_prompt: "Use $supplement-integrity to audit a manuscript and its supplementary-material package."
