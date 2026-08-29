@@ -35,6 +35,8 @@ Supported text sources are UTF-8 text/LaTeX/Markdown, DOCX, and text-extractable
 
 Static LaTeX `\input`/`\include` targets are scanned when they are readable text inside the manuscript or supplement project root. Missing, unsupported, or outside-root targets are reported as `UNKNOWN`; they are never read as a way around the boundary.
 
+LaTeX comment stripping applies only to `.tex` and `.latex` sources. Percent signs in TXT, Markdown, DOCX, or PDF text remain ordinary content.
+
 If the package is one aggregate file such as `Supplementary_Information.pdf`, the checker maps internal labels when text extraction works. An unreadable aggregate is `UNKNOWN`, rather than a false missing-file block.
 
 Compound filenames that carry multiple assets, such as `Supplementary_Figure_1_and_2.pdf`, are not split into multiple labels. Use an explicitly named aggregate container or manually verify the mapping.

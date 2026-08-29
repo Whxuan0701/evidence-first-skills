@@ -119,6 +119,7 @@ CAPTION_NUMBER = re.compile(
     r"(?:\s*(?:%|[A-Za-zµμ]+))?"
 )
 LATEX_INCLUDE = re.compile(r"\\(?:input|include)\s*\{([^{}]+)\}")
+LATEX_SUFFIXES = {".tex", ".latex"}
 AGGREGATE_CONTAINER_NAMES = {
     "si",
     "supplementary",
@@ -242,8 +243,10 @@ def parse_s_number_tokens(tail: str, first_number: int) -> tuple[list[int], int]
     return numbers, cursor
 
 
-def visible_lines(text: str) -> Iterable[tuple[int, str]]:
-    """Yield source lines while hiding fenced code and LaTeX comments."""
+def visible_lines(
+    text: str, *, strip_latex_comments: bool = False
+) -> Iterable[tuple[int, str]]:
+    """Yield source lines while hiding fenced code and optional LaTeX comments."""
     in_fence = False
     for line_number, raw_line in enumerate(text.splitlines(), 1):
         if re.match(r"^\s*```", raw_line):
@@ -251,12 +254,27 @@ def visible_lines(text: str) -> Iterable[tuple[int, str]]:
             continue
         if in_fence:
             continue
-        yield line_number, re.sub(r"(?<!\\)%.*$", "", raw_line)
+        line = (
+            re.sub(r"(?<!\\)%.*$", "", raw_line)
+            if strip_latex_comments
+            else raw_line
+        )
+        yield line_number, line
 
 
-def parse_references(text: str, source: str) -> list[Reference]:
+def _source_is_latex(source: str) -> bool:
+    return Path(source).suffix.lower() in LATEX_SUFFIXES
+
+
+def parse_references(
+    text: str, source: str, *, strip_latex_comments: bool | None = None
+) -> list[Reference]:
     references: list[Reference] = []
-    for line_number, line in visible_lines(text):
+    if strip_latex_comments is None:
+        strip_latex_comments = _source_is_latex(source)
+    for line_number, line in visible_lines(
+        text, strip_latex_comments=strip_latex_comments
+    ):
         for match in LABEL_HEAD.finditer(line):
             label_kind = normalize_kind(match.group("prefix"), match.group("kind"))
             tail = line[match.end() :]
@@ -339,9 +357,15 @@ def _collect_caption_body(
     return " ".join(part for part in parts if part)
 
 
-def extract_captions(text: str, source: str) -> list[Caption]:
+def extract_captions(
+    text: str, source: str, *, strip_latex_comments: bool | None = None
+) -> list[Caption]:
     captions: list[Caption] = []
-    lines = list(visible_lines(text))
+    if strip_latex_comments is None:
+        strip_latex_comments = _source_is_latex(source)
+    lines = list(
+        visible_lines(text, strip_latex_comments=strip_latex_comments)
+    )
     for line_index, (line_number, line) in enumerate(lines):
         for match in LABEL_HEAD.finditer(line):
             label_kind = normalize_kind(match.group("prefix"), match.group("kind"))

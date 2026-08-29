@@ -1094,6 +1094,20 @@ class SupplementIntegrityTests(unittest.TestCase):
             {item["code"] for item in report["findings"]},
         )
 
+    @unittest.skipUnless(SCRIPT.is_file(), "production script not created yet")
+    def test_plain_text_percent_does_not_hide_following_reference(self) -> None:
+        auditor = load_auditor()
+
+        references = auditor.parse_references(
+            "Completion reached 100% then see Supplementary Figure 2.\n",
+            "manuscript.txt",
+        )
+
+        self.assertEqual(
+            ["Supplementary Figure 2"],
+            [reference.label.display for reference in references],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()

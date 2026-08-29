@@ -63,6 +63,8 @@ The tool never edits, renames, deletes, or uploads manuscript or supplement file
 
 Static LaTeX `\input`/`\include` text targets are scanned only inside the project root. Missing, unsupported, or outside-root targets become `UNKNOWN`. Generated reports contain absolute input paths, so inspect them for private directory names before sharing.
 
+Only `.tex` and `.latex` sources use LaTeX comment stripping; percent signs in TXT, Markdown, DOCX, and PDF text are preserved.
+
 ## Adjacent checks
 
 Run visual figure inspection, statistical reporting review, data-availability
