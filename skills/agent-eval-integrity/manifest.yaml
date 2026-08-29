@@ -1,0 +1,38 @@
+name: agent-eval-integrity
+version: 0.1.0
+description: >
+  Offline audit of agent benchmark episode exports, with explicit denominator,
+  autonomy, timeout, duplicate, latency, and reproducibility boundaries.
+
+required_files:
+  - SKILL.md
+  - agents/openai.yaml
+  - scripts/audit_eval_integrity.py
+  - references/input-schema.md
+  - references/output-contract.md
+  - evals/evals.json
+  - README.md
+  - README.zh-CN.md
+
+required_directories:
+  - tests
+
+always_load:
+  - references/output-contract.md
+
+quality_tools:
+  script: scripts/audit_eval_integrity.py
+  use_when: before sharing an agent benchmark rate or latency claim
+  purpose: audit measurement integrity without executing or mutating source records
+
+references:
+  on_demand:
+    - condition: input shape or specification fields are unclear
+      path: references/input-schema.md
+    - condition: report status, finding code, or exit code needs interpretation
+      path: references/output-contract.md
+
+interface:
+  display_name: "Agent Evaluation Integrity"
+  short_description: "Audit benchmark denominators and evidence boundaries"
+  default_prompt: "Use $agent-eval-integrity to audit a local agent evaluation export."

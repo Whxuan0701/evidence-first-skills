@@ -1,0 +1,17 @@
+[
+  {
+    "name": "mixed-autonomy-and-retry",
+    "prompt": "Audit a JSONL export with one retried success, one human-assisted success, and one ineligible sample.",
+    "expected_checks": ["logical denominator", "autonomous versus assisted", "ineligible exclusion", "retry deduplication"]
+  },
+  {
+    "name": "timeout-policy-gate",
+    "prompt": "Audit an export containing a deadline timeout and refuse to publish a rate until timeout treatment is explicit.",
+    "expected_checks": ["TIMEOUT_POLICY_REQUIRED", "null success_rate", "fail-on-blocking exit"]
+  },
+  {
+    "name": "condition-drift",
+    "prompt": "Audit episodes collected under two model versions and surface frozen-condition drift with source evidence.",
+    "expected_checks": ["condition fingerprint", "CONDITION_DRIFT", "source_line"]
+  }
+]

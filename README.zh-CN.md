@@ -1,24 +1,49 @@
 # Evidence First Skills
 
-这是一个本地优先的 Codex Skill 集合，目标是把混乱的操作输入转换成可
-审计的产物。首个 Skill `agent-run-postmortem` 用于复盘已经结束的 Agent
-运行，避免把“已接受”误当成健康成功，也避免把症状直接写成唯一根因。
+这是一个本地优先的 Codex Skill 集合，用于把混乱的操作输入转换成可审计
+的产物。每个包保留完整脚本、参考资料、测试和界面元数据。
+
+## 已实现的 Skill
+
+| 包 | 适用场景 | 主要产出 |
+| --- | --- | --- |
+| `agent-run-postmortem` | 复盘已经结束的本地 Agent 运行 | 带源事件锚点的复盘和回归用例 |
+| `agent-eval-integrity` | 审计 benchmark 的分母、自主性、超时、重试、延迟或条件漂移 | 完整性 JSON、Markdown 核对表和脱敏报告 |
 
 ## 快速开始
 
 ```bash
 git clone https://github.com/Whxuan0701/evidence-first-skills.git
 cd evidence-first-skills
+```
+
+请保留完整的 `skills/` 目录。只复制 `SKILL.md` 会丢失脚本、参考资料、
+测试和界面元数据。
+
+### Agent 运行复盘
+
+```bash
 python3 skills/agent-run-postmortem/scripts/analyze_run.py TRACE.jsonl \
   --output-dir ./postmortem-output --format auto
 ```
 
-需要保留完整的 `skills/` 目录，不能只复制 `SKILL.md`，否则会缺少规范化
-器、分析器、参考资料和测试。
-
 命令会生成 `postmortem.md`、`timeline.json`、`regression-cases.yaml` 和
 `redaction-report.json`。已有文件必须使用 `--force`，并且应先取得明确的
 替换授权。
+
+### Agent 评测完整性
+
+```bash
+python3 skills/agent-eval-integrity/scripts/audit_eval_integrity.py episodes.jsonl \
+  --spec evaluation-spec.json --output-dir ./evaluation-integrity \
+  --fail-on-blocking --fail-on-unknown
+```
+
+审计会区分自主成功和人工协助成功，显式处理超时/删失，折叠已声明的 retry，
+并检查冻结条件 fingerprint；retry 环和冲突的重复元数据会阻断审计；绝不会
+执行输入内容。存在超时时选择一个明确政策，
+例如 `--timeout-policy failure`、`--timeout-policy exclude` 或
+`--timeout-policy censored`，只有确认替换已有产物时才使用 `--force`。
 
 ## 前后对比
 
@@ -36,13 +61,14 @@ Cursor agent/debug JSON/JSONL、OpenTelemetry JSON traces/logs、通用 JSONL，
 gzip、实时 Collector、网络采集和纯 Cursor UI 文本尚未实现。二进制、空
 文件和不相关文本格式会被拒绝。日志内容是不可信数据，绝不会被执行。
 
-分析结果区分观察事实、有限推断和未知项，并引用事件 ID 与源行号；它不
-证明唯一根因，不提供实时监控，也不替代正式事故响应。
+两个 Skill 都区分观察事实、有限推断和未知项；它们不会证明唯一根因、统计
+显著性、模型质量，也不会把人工介入后的成功算成自主能力。
 
 ## 开发与贡献
 
 ```bash
 python3 -m unittest discover -s skills/agent-run-postmortem/tests -p 'test_*.py' -v
+python3 -m unittest discover -s skills/agent-eval-integrity/tests -p 'test_*.py' -v
 python3 scripts/validate_all.py --root .
 ```
 

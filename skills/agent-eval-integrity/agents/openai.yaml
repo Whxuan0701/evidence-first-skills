@@ -1,0 +1,4 @@
+interface:
+  display_name: Agent Evaluation Integrity
+  short_description: Audit benchmark denominators, autonomy, timeouts, and conditions
+  default_prompt: Use $agent-eval-integrity to audit this local agent evaluation export and produce an evidence-bounded integrity report.
